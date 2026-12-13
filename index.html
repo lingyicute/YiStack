@@ -1420,7 +1420,7 @@
         const config = cfg();
         const floors = floorsOf();
         const reached = floors >= config.goal;
-        const title = isRecord ? '刷新纪录！' : reached ? '目标达成！' : floors < 5 ? '再接再厉！' : '漂亮的高塔！';
+        const title = isRecord ? '刷新纪录!' : reached ? '目标达成!' : floors < 5 ? '再接再厉!' : '干的漂亮!';
         const lead = `你的塔叠到了 ${floors} 层${state.perfects ? `，其中 ${state.perfects} 次完美对齐` : ''}${reached ? `，超过了 ${config.goal} 层的目标。` : `，距离 ${config.goal} 层的目标还差 ${config.goal - floors} 层。`}`;
         openModal(`
           <div class="modal-icon"><svg viewBox="0 0 24 24"><path d="m12 2 2.32 5.05L20 7.7l-4.2 3.83L17 17l-5-2.75L7 17l1.2-5.47L4 7.7l5.68-.65L12 2Z"/></svg></div>
