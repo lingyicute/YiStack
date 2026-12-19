@@ -1172,7 +1172,8 @@
           const key = typeof e.key === 'string' ? e.key.toLowerCase() : '';
           const isAction = [' ', 'spacebar', 'enter', 'arrowdown'].includes(key);
           // 焦点在按钮 / 链接上时，空格与回车属于这些控件本身；舞台自身（role=button 的 div）不算。
-          if (isAction && document.activeElement?.closest('button, a, [role="radio"]')) return;
+          if (e.defaultPrevented) return; // 难度和配色选项已处理方向键。
+          if (isAction && key !== 'arrowdown' && document.activeElement?.closest('button, a, [role="radio"]')) return;
           if (e.repeat) { if (isAction) e.preventDefault(); return; }
           if (isAction) { e.preventDefault(); primaryAction(); }
           else if (key === 'p') { e.preventDefault(); setPaused(!state.paused); }
