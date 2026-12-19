@@ -1675,6 +1675,8 @@
       }
       function closeModal() {
         if (els.modalLayer.hidden || els.modalLayer.classList.contains('is-closing')) return;
+        // 淡出期间也要阻止回车再次触发原先聚焦的确认按钮。
+        for (const button of $$('button', els.modal)) button.disabled = true;
         els.modalLayer.classList.add('is-closing');
         clearTimeout(modalCloseTimer);
         modalCloseTimer = setTimeout(finishCloseModal, MODAL_CLOSE_MS);
