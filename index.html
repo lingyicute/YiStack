@@ -1381,14 +1381,15 @@
         const L = Math.max(curL, topL), R = Math.min(curR, topR);
         if (!state.started) { state.started = true; els.stageHint.classList.add('gone'); }
 
-        if (R - L < 1.5) { // 完全落空：整块方块掉下去，游戏结束
+        // 有重叠时先判吸附，只有切块才要求剩余宽度至少为 1.5。
+        const perfect = Math.abs(cur.x - top.x) <= config.tol;
+        if (R <= L || (!perfect && R - L < 1.5)) {
           pieces.push(makePiece(cur.x, cur.w, y0, n, cur.dir * 55));
           cur = null;
           endGame();
           return;
         }
 
-        const perfect = Math.abs(cur.x - top.x) <= config.tol;
         let newX, newW, points;
         if (perfect) {
           state.combo++; state.perfects++;
