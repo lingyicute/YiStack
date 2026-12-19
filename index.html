@@ -1147,7 +1147,6 @@
           else if (key === 'r') { e.preventDefault(); requestRestart(); }
         });
         document.addEventListener('visibilitychange', () => { if (document.hidden && !state.over && !state.paused) setPaused(true); });
-        window.addEventListener('pagehide', () => saveGame());
 
         if (typeof ResizeObserver === 'function') new ResizeObserver(() => resizeCanvas()).observe(els.stage);
         else window.addEventListener('resize', resizeCanvas);
@@ -1239,8 +1238,8 @@
         setPaused(!!restore, restore ? '欢迎回来' : '');
         renderAll();
         snapCamera();
-        saveGame();
         if (restore) { showToast(`已恢复上次的${config.label}难度 · 第 ${floorsOf()} 层`); return; }
+        saveGame();
         if (announce) showToast(`已开始${config.label}难度 · 目标 ${config.goal} 层`);
       }
 
@@ -1284,7 +1283,6 @@
           els.pauseTitle.textContent = note || '已暂停';
           els.pauseNote.textContent = note ? '上次的高塔还在，点一下就接着往上叠。' : '休息一下，准备好了就继续。';
           if (els.modalLayer.hidden && (els.stagePause.contains(document.activeElement) || document.activeElement === document.body || document.activeElement === els.stage || document.activeElement === els.pause)) els.resumeButton.focus({ preventScroll: true });
-          saveGame();
         } else if (els.stagePause.contains(document.activeElement)) {
           els.stage.focus({ preventScroll: true });
         }
