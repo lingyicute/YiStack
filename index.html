@@ -1537,12 +1537,13 @@
         setOdometer(els.score, state.score);
         setOdometer(els.best, bestScores[state.difficulty].score);
         setOdometer(els.progressFloors, floors);
-        if (els.stageScore.textContent !== String(state.score)) {
-          els.stageScore.textContent = state.score;
-          els.stageScore.classList.remove('bump'); void els.stageScore.offsetWidth; els.stageScore.classList.add('bump');
-        }
-        els.stageCombo.hidden = state.combo < 2;
-        if (state.combo >= 2) { els.stageCombo.textContent = `✦ 完美 ×${state.combo}`; els.stageCombo.style.animation = 'none'; void els.stageCombo.offsetWidth; els.stageCombo.style.animation = ''; }
+        const score = String(state.score);
+        const combo = state.combo >= 2 ? `✦ 完美 ×${state.combo}` : '';
+        const scoreChanged = els.stageScore.textContent !== score;
+        const comboChanged = els.stageCombo.textContent !== combo;
+        if (scoreChanged) els.stageScore.textContent = score;
+        if (comboChanged) els.stageCombo.textContent = combo;
+        els.stageCombo.hidden = !combo;
         els.perfect.textContent = state.perfects;
         els.comboMax.textContent = state.maxCombo;
         els.width.textContent = `${Math.round(topBlock().w / config.base * 100)}%`;
@@ -1551,6 +1552,16 @@
         els.progressFill.style.width = `${progress}%`;
         els.progressTrack.setAttribute('aria-valuenow', progress);
         els.stage.classList.toggle('is-high', floors >= 28);
+
+        // 两个动画一起复位，只触发一次同步布局。
+        const animateCombo = comboChanged && !els.stageCombo.hidden;
+        if (!prefersReducedMotion() && (scoreChanged || animateCombo)) {
+          if (scoreChanged) els.stageScore.classList.remove('bump');
+          if (animateCombo) els.stageCombo.style.animation = 'none';
+          void els.stageScore.offsetWidth;
+          if (scoreChanged) els.stageScore.classList.add('bump');
+          if (animateCombo) els.stageCombo.style.animation = '';
+        }
       }
 
       // ===== 机械数字滚轮（odometer）=====
