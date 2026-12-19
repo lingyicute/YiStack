@@ -936,7 +936,8 @@
       };
 
       let prefs = loadJSON(STORAGE.prefs, {});
-      let bestScores = normalizeBest(loadJSON(STORAGE.best, {}));
+      let bestScores = normalizeBest({});
+      let lastBestJSON = null;
       const state = {
         difficulty: 'easy', blocks: [], score: 0, perfects: 0, combo: 0, maxCombo: 0, goalHit: false, lastGrew: false,
         paused: false, over: false, overAt: 0, started: false, sound: prefs.sound !== false,
@@ -998,7 +999,38 @@
           return [key, { score, floors }];
         }));
       }
-      function saveBest() { try { localStorage.setItem(STORAGE.best, JSON.stringify(bestScores)); } catch (_) {} }
+      function syncBest() {
+        try {
+          const json = localStorage.getItem(STORAGE.best);
+          if (json === lastBestJSON) return false;
+          const previous = bestScores[state.difficulty].score;
+          bestScores = normalizeBest(JSON.parse(json) || {});
+          lastBestJSON = json;
+          const score = bestScores[state.difficulty].score;
+          if (score !== previous) {
+            state.startBest = score;
+            state.recordNotified = state.score > score;
+          }
+          return true;
+        } catch (_) { return false; }
+      }
+      function saveBest() {
+        try {
+          const json = JSON.stringify(bestScores);
+          localStorage.setItem(STORAGE.best, json);
+          lastBestJSON = json;
+        } catch (_) {}
+      }
+      function updateBest() {
+        // storage 事件可能尚未送达，写回整张成绩表前先对照最新快照。
+        syncBest();
+        const best = bestScores[state.difficulty];
+        const floors = floorsOf();
+        if (state.score <= best.score && floors <= best.floors) return;
+        best.score = Math.max(best.score, state.score);
+        best.floors = Math.max(best.floors, floors);
+        saveBest();
+      }
       function savePrefs() {
         prefs = { theme: els.root.dataset.theme, accent: els.root.dataset.accent, sound: state.sound };
         try { localStorage.setItem(STORAGE.prefs, JSON.stringify(prefs)); } catch (_) {}
@@ -1145,6 +1177,9 @@
           if (isAction) { e.preventDefault(); primaryAction(); }
           else if (key === 'p') { e.preventDefault(); setPaused(!state.paused); }
           else if (key === 'r') { e.preventDefault(); requestRestart(); }
+        });
+        window.addEventListener('storage', e => {
+          if ((e.key === STORAGE.best || e.key === null) && syncBest()) setOdometer(els.best, bestScores[state.difficulty].score);
         });
         document.addEventListener('visibilitychange', () => { if (document.hidden && !state.over && !state.paused) setPaused(true); });
 
@@ -1354,9 +1389,7 @@
         state.score += points;
         landT = 0;
         const floors = floorsOf();
-        if (state.score > bestScores[state.difficulty].score) bestScores[state.difficulty].score = state.score;
-        if (floors > bestScores[state.difficulty].floors) bestScores[state.difficulty].floors = floors;
-        saveBest();
+        updateBest();
 
         const pos = worldToPage(newX, y0 + BH / 2);
         if (perfect) {
@@ -1392,10 +1425,9 @@
         state.over = true;
         state.overAt = performance.now();
         const floors = floorsOf();
+        updateBest();
         const isRecord = state.score > state.startBest;
-        if (isRecord) bestScores[state.difficulty].score = Math.max(state.score, bestScores[state.difficulty].score);
-        bestScores[state.difficulty].floors = Math.max(floors, bestScores[state.difficulty].floors);
-        saveBest(); saveGame();
+        saveGame();
         els.stage.classList.add('is-over');
         updateStats();
         playFail();
@@ -2296,6 +2328,7 @@
       initAppearance();
       bindEvents();
       resizeCanvas();
+      syncBest();
       restoreOrCreateGame();
       requestAnimationFrame(frame);
     })();
