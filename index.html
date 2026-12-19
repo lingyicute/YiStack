@@ -1262,7 +1262,10 @@
           state.blocks = restore.blocks.map(b => ({ x: b[0], w: b[1] }));
           state.score = restore.score; state.perfects = restore.perfects; state.combo = restore.combo; state.maxCombo = restore.maxCombo;
           state.goalHit = !!restore.goalHit; state.started = true;
-          state.startBest = Number.isSafeInteger(restore.startBest) && restore.startBest >= 0 ? restore.startBest : bestScores[difficulty].score;
+          // 本局已破纪录时保留开局基准；其他标签页清除或刷新纪录后以当前成绩表为准。
+          const best = bestScores[difficulty].score;
+          state.startBest = best === state.score && Number.isSafeInteger(restore.startBest) && restore.startBest >= 0
+            ? Math.min(restore.startBest, best) : best;
         } else {
           state.blocks = [{ x: W / 2, w: config.base }];
           state.score = 0; state.perfects = 0; state.combo = 0; state.maxCombo = 0; state.goalHit = false; state.started = false;
