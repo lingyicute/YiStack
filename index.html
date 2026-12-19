@@ -1258,6 +1258,9 @@
       }
 
       let lastGameJSON = null;
+      // 同一局内已落定的方块不会再变，存档只需编码新增的楼层。
+      let blocksJSON = '';
+      let encodedBlocks = 0;
       function restoreOrCreateGame() {
         let saved = null;
         try {
@@ -1275,6 +1278,8 @@
         pendingResult = null;
         clearEffects();
         state.difficulty = difficulty;
+        blocksJSON = '';
+        encodedBlocks = 0;
         if (restore) {
           state.blocks = restore.blocks.map(b => ({ x: b[0], w: b[1] }));
           state.score = restore.score; state.perfects = restore.perfects; state.combo = restore.combo; state.maxCombo = restore.maxCombo;
@@ -1332,10 +1337,16 @@
             lastGameJSON = null;
             return;
           }
-          const json = JSON.stringify({
-            difficulty: state.difficulty, blocks: state.blocks.map(b => [Math.round(b.x * 100) / 100, Math.round(b.w * 100) / 100]),
-            score: state.score, perfects: state.perfects, combo: state.combo, maxCombo: state.maxCombo, goalHit: state.goalHit, startBest: state.startBest
+          for (; encodedBlocks < state.blocks.length; encodedBlocks++) {
+            const b = state.blocks[encodedBlocks];
+            const pair = JSON.stringify([Math.round(b.x * 100) / 100, Math.round(b.w * 100) / 100]);
+            blocksJSON += encodedBlocks ? ',' + pair : pair;
+          }
+          const stats = JSON.stringify({
+            difficulty: state.difficulty, score: state.score, perfects: state.perfects, combo: state.combo,
+            maxCombo: state.maxCombo, goalHit: state.goalHit, startBest: state.startBest
           });
+          const json = `${stats.slice(0, -1)},"blocks":[${blocksJSON}]}`;
           localStorage.setItem(STORAGE.game, json);
           lastGameJSON = json;
         } catch (_) {}
