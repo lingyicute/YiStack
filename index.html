@@ -1326,7 +1326,7 @@
           newX = top.x; newW = cur.w;
           state.lastGrew = false;
           if (config.regrow && state.combo >= config.regrow && newW < config.base) { newW = Math.min(config.base, newW + config.grow); state.lastGrew = true; }
-          points = 1 + Math.min(state.combo, 10);
+          points = Math.min(1 + state.combo, 10);
           flashT = 0;
           rings.push({ x: newX, w: newW, y: y0, t: 0 });
         } else {
