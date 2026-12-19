@@ -1203,6 +1203,7 @@
         };
         document.fonts?.ready.then(() => { fitAllStatValues(); refreshFontMetrics(); });
         document.fonts?.addEventListener?.('loadingdone', refreshFontMetrics);
+        motionQuery.addEventListener?.('change', markDirty);
         watchDevicePixelRatio();
       }
 
@@ -1773,6 +1774,7 @@
         }
         els.modalLayer.classList.remove('is-closing');
         els.modalLayer.hidden = true;
+        markDirty();
         els.modal.innerHTML = '';
         $('header').inert = false;
         $('main').inert = false;
@@ -2252,9 +2254,16 @@
           if (needsDraw && view.cssW) { draw(); needsDraw = false; }
           return;
         }
+        // 减少动态效果时，镜头和落块特效结束后冻结背景，关闭弹窗或偏好变化时再唤醒。
+        const ambient = isAmbientOnly();
+        if (ambient && prefersReducedMotion()) {
+          lastFrame = null;
+          if (needsDraw) { draw(); needsDraw = false; }
+          return;
+        }
         requestFrame();
         // 弹窗 / 结算界面背后只有氛围动画，降到约 30fps，省电且不影响观感。
-        if (!needsDraw && isAmbientOnly() && ts - lastDraw < 32) return;
+        if (!needsDraw && ambient && ts - lastDraw < 32) return;
         const dt = lastFrame === null ? 0 : Math.min(.05, (ts - lastFrame) / 1000);
         lastFrame = ts; lastDraw = ts;
         updateWorld(dt);
