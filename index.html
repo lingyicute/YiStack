@@ -1448,7 +1448,7 @@
         state.overAt = performance.now();
         const floors = floorsOf();
         updateBest();
-        const isRecord = state.score > state.startBest;
+        const previous = state.startBest;
         saveGame();
         els.stage.classList.add('is-over');
         updateStats();
@@ -1456,10 +1456,10 @@
         const token = actionToken;
         finishTimer = setTimeout(() => {
           if (token !== actionToken) return;
-          if (isRecord || floors >= cfg().goal) celebrate();
+          if (state.score > previous || floors >= cfg().goal) celebrate();
           playFinish();
-          if (els.modalLayer.hidden) showResult(isRecord);
-          else pendingResult = isRecord;
+          if (els.modalLayer.hidden) showResult(previous);
+          else pendingResult = previous;
         }, prefersReducedMotion() ? 250 : 1100);
       }
 
@@ -1469,8 +1469,7 @@
         showToast(`🏆 打破最佳纪录！已超过 ${format(state.startBest)} 分`);
       }
 
-      function recordBannerHTML(isRecord) {
-        const previous = state.startBest;
+      function recordBannerHTML(isRecord, previous) {
         if (isRecord) {
           const text = previous > 0
             ? `比之前的最佳成绩 ${format(previous)} 分提高了 ${format(state.score - previous)} 分`
@@ -1481,7 +1480,8 @@
         return `<div class="record-note" role="status">未破纪录 · 最佳成绩 ${format(previous)} 分，还差 ${format(previous - state.score + 1)} 分</div>`;
       }
 
-      function showResult(isRecord) {
+      function showResult(previous) {
+        const isRecord = state.score > previous;
         const config = cfg();
         const floors = floorsOf();
         const reached = floors >= config.goal;
@@ -1491,7 +1491,7 @@
           <div class="modal-icon"><svg viewBox="0 0 24 24"><path d="m12 2 2.32 5.05L20 7.7l-4.2 3.83L17 17l-5-2.75L7 17l1.2-5.47L4 7.7l5.68-.65L12 2Z"/></svg></div>
           <h2 id="modalTitle">${title}</h2><p class="modal-lead">${lead}</p>
           <div class="result-score"><span>${config.label}难度得分</span><strong>${format(state.score)}</strong></div>
-          ${recordBannerHTML(isRecord)}
+          ${recordBannerHTML(isRecord, previous)}
           <div class="result-grid">
             <div class="result-item"><span>塔高</span><strong>${floors} 层</strong></div>
             <div class="result-item"><span>完美对齐</span><strong>${state.perfects}</strong></div>
@@ -1755,9 +1755,9 @@
         clearTimeout(modalCloseTimer);
         // 结算倒计时内打开了其他弹窗，等它关闭再交接焦点，保留原来的滚动锁。
         if (pendingResult !== null) {
-          const isRecord = pendingResult;
+          const previous = pendingResult;
           pendingResult = null;
-          showResult(isRecord);
+          showResult(previous);
           return;
         }
         els.modalLayer.classList.remove('is-closing');
