@@ -956,7 +956,16 @@
       let needsDraw = true;    // 暂停时画面冻结，仅在被标记为“脏”时补画一帧
       let camSettled = false;  // 镜头与天空是否已收敛（收敛后可降帧）
       let lastDraw = 0;
-      const markDirty = () => { needsDraw = true; };
+      let framePending = false;
+      function requestFrame() {
+        if (framePending) return;
+        framePending = true;
+        requestAnimationFrame(frame);
+      }
+      function markDirty() {
+        needsDraw = true;
+        requestFrame();
+      }
       const colorCache = new Map();   // 方块颜色字符串缓存（随配色变化清空）
       let boundsCache = { blocks: null, n: 0, minL: 0, maxR: 0 };
       const skyCache = { key: '', sky: null, halo: null, sun: '', bx: 0, by: 0 };
@@ -1330,6 +1339,7 @@
       function setPaused(paused, note = '') {
         if (state.over && paused) return;
         state.paused = paused;
+        if (paused) lastFrame = null;
         markDirty();
         els.stagePause.hidden = !paused;
         els.pause.classList.toggle('is-paused', paused);
@@ -2210,24 +2220,24 @@
         ctx.restore();
       }
 
-      let lastFrame = 0;
+      let lastFrame = null;
       // 只剩背景氛围动画（云飘、星闪）而没有任何游戏内运动：结算 / 弹窗打开且镜头已收敛。
       function isAmbientOnly() {
         return (state.over || !els.modalLayer.hidden) && camSettled
           && !pieces.length && !rings.length && landT > .3 && flashT > .4;
       }
       function frame(ts) {
-        requestAnimationFrame(frame);
+        framePending = false;
         if (!view.cssW) resizeCanvas();
         // 暂停：世界与时钟都冻结，画面不会变化——不再每帧重画（更不必每帧重算 backdrop-filter 模糊）。
         if (state.paused) {
-          lastFrame = ts;
           if (needsDraw && view.cssW) { draw(); needsDraw = false; }
           return;
         }
+        requestFrame();
         // 弹窗 / 结算界面背后只有氛围动画，降到约 30fps，省电且不影响观感。
         if (!needsDraw && isAmbientOnly() && ts - lastDraw < 32) return;
-        const dt = Math.min(.05, (ts - lastFrame) / 1000 || 0);
+        const dt = lastFrame === null ? 0 : Math.min(.05, (ts - lastFrame) / 1000);
         lastFrame = ts; lastDraw = ts;
         updateWorld(dt);
         draw();
@@ -2344,7 +2354,6 @@
       resizeCanvas();
       syncBest();
       restoreOrCreateGame();
-      requestAnimationFrame(frame);
     })();
   </script>
 </body>
