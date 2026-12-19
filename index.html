@@ -1115,6 +1115,7 @@
         els.stage.addEventListener('pointerdown', e => {
           if (e.target.closest('.stage-pause') || (e.pointerType === 'mouse' && e.button !== 0)) return;
           e.preventDefault();
+          els.stage.focus({ preventScroll: true });
           primaryAction();
         });
 
