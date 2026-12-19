@@ -1639,6 +1639,7 @@
       function setOdometer(el, value) {
         const text = format(value);
         let odo = odoCache.get(el);
+        if (odo?.text === text) return;
         if (!odo || odo.text.length !== text.length) {
           el.textContent = '';
           const live = document.createElement('span');
