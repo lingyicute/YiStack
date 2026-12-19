@@ -1196,8 +1196,13 @@
 
         if (typeof ResizeObserver === 'function') new ResizeObserver(() => resizeCanvas()).observe(els.stage);
         else window.addEventListener('resize', resizeCanvas);
-        document.fonts?.ready.then(() => { fitAllStatValues(); markDirty(); });
-        document.fonts?.addEventListener?.('loadingdone', markDirty);
+        // 字体就绪后 ctx.font 字符串不变，但回退字体测得的标签宽度已失效。
+        const refreshFontMetrics = () => {
+          labelCache.key = '';
+          markDirty();
+        };
+        document.fonts?.ready.then(() => { fitAllStatValues(); refreshFontMetrics(); });
+        document.fonts?.addEventListener?.('loadingdone', refreshFontMetrics);
         watchDevicePixelRatio();
       }
 
