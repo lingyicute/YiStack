@@ -1206,8 +1206,13 @@
         return ok && ints;
       }
 
+      let lastGameJSON = null;
       function restoreOrCreateGame() {
-        const saved = loadJSON(STORAGE.game, null);
+        let saved = null;
+        try {
+          lastGameJSON = localStorage.getItem(STORAGE.game);
+          saved = JSON.parse(lastGameJSON);
+        } catch (_) {}
         if (isValidSavedGame(saved)) startNewGame(saved.difficulty, false, saved);
         else startNewGame('easy', false);
       }
@@ -1262,13 +1267,22 @@
       }
       function requestRestart() { requestStart(state.difficulty); }
 
-      function saveGame() {
+      function saveGame({ onlyIfCurrent = false } = {}) {
         try {
-          if (state.over || state.blocks.length < 2) { localStorage.removeItem(STORAGE.game); return; }
-          localStorage.setItem(STORAGE.game, JSON.stringify({
+          // 只有落块才能接管存档；重开、结算或清除纪录不能改动别处的新进度。
+          const remove = state.over || state.blocks.length < 2;
+          if ((remove || onlyIfCurrent) && localStorage.getItem(STORAGE.game) !== lastGameJSON) return;
+          if (remove) {
+            localStorage.removeItem(STORAGE.game);
+            lastGameJSON = null;
+            return;
+          }
+          const json = JSON.stringify({
             difficulty: state.difficulty, blocks: state.blocks.map(b => [Math.round(b.x * 100) / 100, Math.round(b.w * 100) / 100]),
             score: state.score, perfects: state.perfects, combo: state.combo, maxCombo: state.maxCombo, goalHit: state.goalHit, startBest: state.startBest
-          }));
+          });
+          localStorage.setItem(STORAGE.game, json);
+          lastGameJSON = json;
         } catch (_) {}
       }
 
@@ -1648,7 +1662,7 @@
         $('[data-action="confirm"]', els.modal).addEventListener('click', () => {
           bestScores = normalizeBest({});
           state.startBest = 0; state.recordNotified = state.score > 0;
-          saveBest(); saveGame(); updateStats(); closeModal(); showToast('最佳成绩已清除');
+          saveBest(); saveGame({ onlyIfCurrent: true }); updateStats(); closeModal(); showToast('最佳成绩已清除');
         });
       }
 
