@@ -1257,11 +1257,7 @@
           <h2 id="modalTitle">${title}</h2><p class="modal-lead">${summary}${tail}</p>
           <div class="modal-actions"><button class="text-button" data-action="cancel">继续当前进度</button><button class="filled-button" data-action="confirm">${switching ? `切换到${CONFIGS[difficulty].label}` : '重新开始'}</button></div>
         `);
-        $('[data-action="cancel"]', els.modal).addEventListener('click', () => {
-          // 方向键切换时焦点已先移到目标按钮；取消后把焦点放回仍然选中的那一项。
-          if (switching) lastFocusedBeforeModal = $('.difficulty-button.active', els.difficultyOptions);
-          closeModal();
-        });
+        $('[data-action="cancel"]', els.modal).addEventListener('click', closeModal);
         $('[data-action="confirm"]', els.modal).addEventListener('click', () => startNewGame(difficulty, true));
       }
       function requestRestart() { requestStart(state.difficulty); }
@@ -1694,7 +1690,9 @@
         $('main').inert = false;
         document.body.style.overflow = previousBodyOverflow;
         document.body.style.paddingRight = previousBodyPaddingRight;
-        const previous = lastFocusedBeforeModal;
+        // 方向键预选的难度可能已取消，关闭后始终回到实际选中的按钮。
+        const previous = els.difficultyOptions.contains(lastFocusedBeforeModal)
+          ? $('.difficulty-button.active', els.difficultyOptions) : lastFocusedBeforeModal;
         lastFocusedBeforeModal = null;
         if (previous?.isConnected && previous !== document.body && !previous.closest('[hidden], [inert]')) previous.focus({ preventScroll: true });
         else if (!state.paused) els.stage.focus({ preventScroll: true });
