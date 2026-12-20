@@ -1162,6 +1162,11 @@
           primaryAction();
         });
 
+        // 辅助技术可能只发出 click；指针已在按下时落块，继续按钮也不能触发落块。
+        els.stage.addEventListener('click', e => {
+          if (e.detail === 0 && !e.pointerType && !e.target.closest('.stage-pause')) primaryAction();
+        });
+
         els.modalLayer.addEventListener('click', e => { if (e.target === els.modalLayer && els.modal.dataset.dismissible !== 'false') closeModal(); });
         document.addEventListener('keydown', e => {
           if (!els.modalLayer.hidden && e.key === 'Tab') {
