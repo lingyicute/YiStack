@@ -1426,13 +1426,14 @@
         const floors = floorsOf();
         updateBest();
 
-        const pos = worldToPage(newX, y0 + BH / 2);
+        if (!prefersReducedMotion()) {
+          const pos = worldToPage(newX, y0 + BH / 2);
+          makeScoreFloat(pos.x, pos.y - 10, perfect ? `完美 +${points}` : `+${points}`, perfect);
+          if (perfect) makeBurst(pos.x, pos.y, newW * pos.k / 2);
+        }
         if (perfect) {
-          makeScoreFloat(pos.x, pos.y - 10, `完美 +${points}`, true);
-          makeBurst(pos.x, pos.y, newW * pos.k / 2);
           playPerfect(state.combo);
         } else {
-          makeScoreFloat(pos.x, pos.y - 10, `+${points}`, false);
           playTone(150 + (floors % 8) * 12, .12, 'sine', .1);
           playTone(75, .09, 'triangle', .07);
         }
@@ -1866,7 +1867,6 @@
       }
 
       function makeScoreFloat(x, y, text, perfect) {
-        if (prefersReducedMotion()) return;
         const el = document.createElement('span');
         el.className = perfect ? 'score-float perfect' : 'score-float'; el.textContent = text;
         el.setAttribute('aria-hidden', 'true');
@@ -1875,7 +1875,6 @@
       }
 
       function makeBurst(x, y, spread) {
-        if (prefersReducedMotion()) return;
         const color = `hsl(${pal.h} 90% ${pal.dark ? 80 : 62}%)`;
         const colors = ['#ffe27a', color, '#ffffff'];
         const total = 10;
