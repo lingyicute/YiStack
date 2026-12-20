@@ -917,6 +917,7 @@
       const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
       const STORAGE = { prefs: 'yistack-prefs-v1', best: 'yistack-best-v1', game: 'yistack-game-v1' };
       const GROUND_MARGIN = 54;
+      const MAX_SAVED_FLOORS = 100000;
 
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -1005,7 +1006,7 @@
         return Object.fromEntries(Object.keys(CONFIGS).map(key => {
           const item = saved[key] || {};
           const score = Number.isSafeInteger(item.score) && item.score >= 0 && item.score <= 1e7 ? item.score : 0;
-          const floors = Number.isSafeInteger(item.floors) && item.floors >= 0 && item.floors <= 1e5 ? item.floors : 0;
+          const floors = Number.isSafeInteger(item.floors) && item.floors >= 0 && item.floors <= MAX_SAVED_FLOORS ? item.floors : 0;
           return [key, { score, floors }];
         }));
       }
@@ -1252,7 +1253,7 @@
       // ===== 对局生命周期 =====
       function isValidSavedGame(s) {
         if (!s || !Object.keys(CONFIGS).includes(s.difficulty)) return false;
-        if (!Array.isArray(s.blocks) || s.blocks.length < 2 || s.blocks.length > 5000) return false;
+        if (!Array.isArray(s.blocks) || s.blocks.length < 2 || s.blocks.length > MAX_SAVED_FLOORS + 1) return false;
         const ok = s.blocks.every(b => Array.isArray(b) && b.length === 2 && Number.isFinite(b[0]) && Number.isFinite(b[1]) && b[1] > 1 && b[1] <= W && Math.abs(b[0]) < 1e5);
         const ints = ['score', 'perfects', 'combo', 'maxCombo'].every(k => Number.isSafeInteger(s[k]) && s[k] >= 0 && s[k] <= 1e7);
         return ok && ints;
