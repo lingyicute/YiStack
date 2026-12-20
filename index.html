@@ -1983,7 +1983,11 @@
         rings.length = kept;
         const t = cameraTargets();
         const k = prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * (state.over ? 3.2 : 6.5));
-        cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k; cam.zoom += (t.zoom - cam.zoom) * k;
+        // 缩放时按屏幕位移插值：直接缓动世界坐标会让高塔的塔顶先冲出画面。
+        cam.zoom = lerp(cam.zoom, t.zoom, k);
+        const pan = k * t.zoom / cam.zoom;
+        cam.x = lerp(cam.x, t.x, pan);
+        cam.y = lerp(cam.y, t.y, pan);
         const skyTarget = clamp(floorsOf() / 70, 0, 1);
         skyT += (skyTarget - skyT) * (prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * 2.2));
         camSettled = Math.abs(t.x - cam.x) < .02 && Math.abs(t.y - cam.y) < .02
